@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Handwritten Mail</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="author" content="Yilmaz Ozturk">
 <meta name="description" content="Type a letter and get handwritten pages you can print, send or save.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 5h20v14H2z' fill='%23b3261e'/%3E%3Cpath d='M2 5l10 8 10-8' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <a class="skip" href="#text">Skip to your letter</a>
 <header class="top">
   <h1>Handwritten Mail</h1>
   <div class="top-actions">
-    <button id="open" class="quiet">Open</button><button id="save" class="quiet">Save</button>
+    <button id="lang" class="quiet" data-raw>TR</button><button id="open" class="quiet">Open</button><button id="save" class="quiet">Save</button>
     <div class="menu"><button id="export" class="primary" aria-haspopup="true" aria-expanded="false" aria-controls="exportMenu">Export</button>
       <div id="exportMenu" class="pop" hidden>
         <button data-x="pdf"><b>PDF, every page</b><span>True paper size, ready to print</span></button>
@@ -31,11 +32,12 @@
       <button role="tab" id="t-pen" aria-controls="p-pen" aria-selected="false" tabindex="-1">Pen</button>
       <button role="tab" id="t-paper" aria-controls="p-paper" aria-selected="false" tabindex="-1">Paper</button>
       <button role="tab" id="t-env" aria-controls="p-env" aria-selected="false" tabindex="-1">Envelope</button>
+      <button role="tab" id="t-ai" aria-controls="p-ai" aria-selected="false" tabindex="-1" data-raw>AI</button>
     </div>
 
     <div role="tabpanel" id="p-write" aria-labelledby="t-write">
       <div class="row"><label for="text">Your letter</label>
-        <span class="samples">Sample <button class="link" data-sample="en">English</button> <button class="link" data-sample="tr" lang="tr">Türkçe</button></span></div>
+        <span class="samples"><span>Sample</span> <button class="link" data-sample="en" lang="en" data-raw>English</button> <button class="link" data-sample="tr" lang="tr" data-raw>Türkçe</button> <button class="link" id="clear">Clear</button></span></div>
       <div class="marks" role="toolbar" aria-label="Text marks">
         <button data-mark="~~"><s>Cross out</s></button><button data-mark="__"><u>Underline</u></button><button data-mark=">>">Right align</button><button data-mark="---">New page</button>
       </div>
@@ -44,15 +46,25 @@
       <h2>Signature</h2>
       <div class="row wrap"><button id="signBtn">Draw your signature</button><button id="signClear" class="link" hidden>Remove</button>
       <label class="check"><input type="checkbox" data-k="signRight"> Place on the right</label></div>
+      <h2>Keeping your letter</h2>
+      <label class="check"><input type="checkbox" id="keep"> Keep my work in this browser</label>
+      <p class="note">Your letter and handwriting come back when you return. Turn this off on a shared computer.</p>
+      <p class="note" id="keepNote" data-raw></p>
     </div>
 
     <div role="tabpanel" id="p-hand" aria-labelledby="t-hand" hidden>
       <h2>Handwriting</h2>
       <div id="fonts" class="fonts" role="radiogroup" aria-label="Handwriting"></div>
-      <div class="row wrap"><button id="ownBtn">Draw your own letters</button><button id="fontBtn">Add a font file</button></div>
+      <div class="row wrap"><button id="photoBtn">Use a photo of my handwriting</button><button id="ownBtn">Draw your own letters</button><button id="fontBtn">Add a font file</button></div>
       <h2>Mood</h2>
       <div class="seg" id="moods"><button data-mood="neat">Careful</button><button data-mood="everyday">Everyday</button><button data-mood="hurried">Hurried</button></div>
-      <div class="sliders" data-group="hand"></div>
+      <h2>Mistakes</h2>
+      <div class="sliders" data-group="slips"></div>
+      <div class="slips"><label class="check"><input type="checkbox" data-k="slipOver"> Write over a wrong letter</label>
+      <label class="check"><input type="checkbox" data-k="slipCross"> Cross out and start again</label>
+      <label class="check"><input type="checkbox" data-k="slipAdd"> Squeeze in a forgotten word</label></div>
+      <p class="note">Every mistake is put right on the page, so your letter still says what you typed.</p>
+      <h2>Size</h2><div class="sliders" data-group="hand"></div>
       <details><summary>Fine adjustments</summary><div class="sliders" data-group="hand2"></div></details>
     </div>
 
@@ -65,7 +77,7 @@
     </div>
 
     <div role="tabpanel" id="p-paper" aria-labelledby="t-paper" hidden>
-      <div class="two"><div><label for="sizeSel">Size</label><select id="sizeSel"><option value="210x297">A4</option><option value="148x210">A5</option><option value="215.9x279.4">US Letter</option><option value="148x105">Postcard</option></select></div>
+      <div class="two"><div><label for="sizeSel">Size</label><select id="sizeSel"><option value="210x297" data-raw>A4</option><option value="148x210" data-raw>A5</option><option value="215.9x279.4" data-raw>US Letter</option><option value="148x105">Postcard</option></select></div>
       <div><label for="paperSel">Lines</label><select id="paperSel" data-k="paper"><option value="plain">Plain</option><option value="ruled">Ruled</option><option value="school">School ruled</option><option value="grid">Grid</option><option value="dots">Dots</option></select></div></div>
       <h2>Colour</h2><div class="swatches" data-color="paperColor"></div>
       <div class="sliders" data-group="paper"></div>
@@ -76,6 +88,34 @@
       <label for="to">To</label><textarea id="to" data-k="to" rows="4" placeholder="Name and address"></textarea>
       <label for="from">From</label><textarea id="from" data-k="from" rows="3" placeholder="Your name and address"></textarea>
       <p class="note">DL is 220 × 110 mm and fits A4 folded in three. The top right is left clear for a stamp.</p>
+    </div>
+
+    <div role="tabpanel" id="p-ai" aria-labelledby="t-ai" hidden>
+      <h2>AI writing help</h2>
+      <div id="aiSetup"><p class="note">Optional. Everything else works without it. Connect your own AI account to draft letters or improve the one you have.</p>
+        <form id="aiForm" autocomplete="off">
+          <label for="aiProvider">Service</label><select id="aiProvider"><option value="openai" data-raw>OpenAI</option><option value="anthropic" data-raw>Anthropic Claude</option><option value="gemini" data-raw>Google Gemini</option><option value="openrouter" data-raw>OpenRouter</option><option value="custom">Other (OpenAI-compatible)</option></select>
+          <div id="aiBaseRow" hidden><label for="aiBase">Address</label><input id="aiBase" class="field" type="url" placeholder="http://localhost:11434/v1" data-raw></div>
+          <div class="row keyrow"><label for="aiKey">API key</label><a id="aiKeys" target="_blank" rel="noopener">Get a key</a></div>
+          <input id="aiKey" class="field" type="password" autocomplete="off" spellcheck="false">
+          <label class="check"><input type="checkbox" id="aiKeep"> Remember the key on this device</label>
+          <p class="note">Otherwise it is forgotten when you close this tab. Anyone using this browser could use a remembered key.</p>
+          <button id="aiConnect" class="primary">Connect</button><p id="aiError" class="note" role="status" data-raw></p>
+        </form></div>
+      <div id="aiReady" hidden>
+        <div class="row"><b id="aiName" data-raw></b><button id="aiOff" class="link">Disconnect</button></div>
+        <label for="aiModel">Model</label><select id="aiModel" data-raw></select>
+        <p class="note">When you press an AI button, your letter or instructions go straight from this browser to the service you chose. They may charge you for it.</p>
+        <h2>Write a new letter</h2>
+        <label for="aiAbout">What should it say?</label><textarea id="aiAbout" rows="3" placeholder="A thank-you note to my neighbour for looking after the cat"></textarea>
+        <div class="two"><div><label for="aiTone">Tone</label><select id="aiTone"><option value="warm">Warm</option><option value="formal">Formal</option><option value="funny">Funny</option><option value="simple">Simple</option></select></div>
+        <div><label for="aiLang">Language</label><select id="aiLang"><option value="en">English</option><option value="tr">Turkish</option></select></div></div>
+        <button id="aiDraft" class="primary">Write a draft</button>
+        <h2>Change my letter</h2>
+        <div class="seg"><button data-ai="fix">Fix spelling</button><button data-ai="warm">Make it warmer</button><button data-ai="formal">Make it formal</button><button data-ai="short">Make it shorter</button><button data-ai="tr">Into Turkish</button><button data-ai="en">Into English</button></div>
+        <div class="row ainote"><p id="aiNote" class="note" role="status" data-raw></p><button id="aiStop" hidden>Stop</button></div>
+        <div id="aiResult" hidden><label for="aiOut">Suggestion</label><textarea id="aiOut" rows="11"></textarea><div class="row wrap"><button id="aiUse" class="primary">Use as my letter</button><button id="aiDrop">Discard</button></div></div>
+      </div>
     </div>
   </section>
 
@@ -89,17 +129,27 @@
   </section>
 </main>
 <footer class="foot">
-  <span>Made by <b>Yilmaz Ozturk</b></span>
-  <nav aria-label="About the author"><a href="https://www.yozturk.com" target="_blank" rel="noopener">Website</a><a href="https://learn.edu.eu.org" target="_blank" rel="noopener">LearnEdu</a><a href="https://www.credly.com/users/yilmazozturk" target="_blank" rel="noopener">Credly</a><a href="https://github.com/YilmazTR/Handwriting-agent" target="_blank" rel="noopener">GitHub</a></nav>
+  <span>Made by <b data-raw>Yilmaz Ozturk</b></span>
+  <nav aria-label="About the author"><a href="https://www.yozturk.com" target="_blank" rel="noopener">Website</a><a href="https://learn.edu.eu.org" target="_blank" rel="noopener" data-raw>LearnEdu</a><a href="https://www.credly.com/users/yilmazozturk" target="_blank" rel="noopener" data-raw>Credly</a><a href="https://github.com/YilmazTR/Handwriting-agent" target="_blank" rel="noopener" data-raw>GitHub</a></nav>
 </footer>
 
 <dialog id="signDlg" aria-labelledby="signH"><h2 id="signH">Draw your signature</h2>
   <canvas class="pad" width="1200" height="400" style="aspect-ratio:3"></canvas>
   <div class="row"><button data-clear class="link">Clear</button><span><button data-close>Cancel</button> <button data-ok class="primary">Use signature</button></span></div></dialog>
+<dialog id="photoDlg" aria-labelledby="photoH"><h2 id="photoH">Your handwriting from a photo</h2>
+  <p id="photoNote" class="note" role="status" data-raw></p>
+  <div data-step="start"><ol class="steps"><li>Print the sheet.</li><li>Write one letter in each box with a dark pen, sitting on the line. Skip any you do not need.</li><li>Lay it flat in even light and photograph the whole page, with all four black squares showing.</li></ol>
+    <p class="note">Your photo is read on this device and is not uploaded.</p>
+    <div class="row wrap"><button id="photoSheet">Download the sheet (PDF)</button><button data-pick class="primary">Choose or take a photo</button><button id="photoForget" class="link" hidden>Delete this handwriting</button><button data-close>Close</button></div></div>
+  <div data-step="corners" hidden><p class="note">Drag each dot onto the middle of a black square. The top-left square has a small extra square beside it.</p>
+    <canvas id="photoCv" role="img" aria-label="Your photo with four corner dots"></canvas>
+    <div class="row wrap"><button id="photoRead" class="primary">Read the letters</button><button data-pick>Another photo</button><button data-close>Cancel</button></div></div>
+  <div data-step="letters" hidden><div id="photoChars" class="shots" role="group" aria-label="Letters found"></div>
+    <div class="row wrap"><button id="photoUse" class="primary">Use this handwriting</button><button id="photoMove">Move the corners</button><button data-pick>Another photo</button><button data-close>Cancel</button></div></div></dialog>
 <dialog id="ownDlg" aria-labelledby="ownH"><h2 id="ownH">Draw your own letters</h2>
   <p class="note">Letters you skip use the selected handwriting. Save your letter to keep the ones you draw.</p>
   <div class="own"><div><canvas class="pad" width="640" height="640" style="aspect-ratio:1"></canvas></div><div id="chars" class="chars" role="group" aria-label="Characters"></div></div>
   <div class="row"><span><button data-clear class="link">Clear letter</button></span><span><button data-next>Next letter</button> <button data-ok class="primary">Done</button></span></div></dialog>
-<input type="file" id="fontFile" accept=".ttf,.otf,.woff" hidden aria-label="Font file"><input type="file" id="openFile" accept=".json" hidden aria-label="Saved letter">
-<script src="vendor/opentype.min.js"></script><script src="engine.js"></script><script src="app.js"></script>
+<input type="file" id="fontFile" accept=".ttf,.otf,.woff" hidden aria-label="Font file"><input type="file" id="openFile" accept=".json" hidden aria-label="Saved letter"><input type="file" id="photoFile" accept="image/*" hidden aria-label="Photo of your sheet">
+<script src="vendor/opentype.min.js"></script><script src="engine.js?v=2"></script><script src="photo.js?v=2"></script><script src="i18n.js?v=2"></script><script src="ai.js?v=2"></script><script src="app.js?v=2"></script>
 </body></html>

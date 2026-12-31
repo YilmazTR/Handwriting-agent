@@ -1,5 +1,5 @@
 """Run Handwritten Mail on your own computer:  python app.py
-Needs only Python 3. Nothing to install, and your letters never leave the browser."""
+Needs only Python 3. Nothing to install, and your letters stay in the browser unless you connect an AI service."""
 import functools, http.server, os, threading, webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))

@@ -44,6 +44,42 @@
     });
   }
 
+  /* ---------- Mistakes a writer makes and then puts right ---------- */
+  // Every slip is corrected on the page, so the letter still says what was typed.
+  const NEAR = { a: 'oe', b: 'dh', c: 'eo', d: 'ab', e: 'ai', f: 't', g: 'yq', h: 'nb', i: 'eı', j: 'i', k: 'h', l: 't', m: 'n', n: 'mu', o: 'au', p: 'b', q: 'g', r: 'ns', s: 'cz', t: 'lf', u: 'nv', v: 'u', w: 'v', x: 'z', y: 'g', z: 's', 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u' };
+  const LETTER = /\p{L}/u, LOWER = /\p{Ll}/u;
+  function slips(S, paras) {
+    const kinds = [S.slipOver && 'over', S.slipCross && 'cross', S.slipAdd && 'add'].filter(Boolean), seed = S.seed | 0;
+    if (!S.slips || !kinds.length) return paras;
+    paras.forEach((p, pi) => {
+      if (!p.words || p.words.length < 2) return;
+      const out = []; let calm = 0;
+      p.words.forEach((w, wi) => {
+        const id = pi * 1009 + wi, R = q => hash(seed, id, q), n = w.length;
+        const plain = w.every(c => !c.strike && !c.under), body = w.filter(c => LETTER.test(c.ch)), whole = plain && body.length === n;
+        out.push(w);
+        if (calm-- > 0 || !plain || body.length < 2 || R(41) > S.slips * 0.17) return;
+        const can = kinds.filter(k => k === 'over' ? n > 2 && w.some((c, i) => i && NEAR[c.ch]) : k === 'cross' ? body.length > 3 && LETTER.test(w[0].ch) : whole && n < 8 && wi > 0 && wi < p.words.length - 1 && LOWER.test(w[0].ch));
+        if (!can.length) return;
+        const kind = can[Math.floor(R(42) * can.length)]; calm = 2;
+        if (kind === 'over') {
+          const at = w.map((c, i) => i).filter(i => i && NEAR[w[i].ch]), i = at[Math.floor(R(43) * at.length)], alt = NEAR[w[i].ch];
+          out[out.length - 1] = w.map((c, j) => j === i ? Object.assign({}, c, { wrong: alt[Math.floor(R(44) * alt.length)] }) : c);
+        } else if (kind === 'cross') {
+          let bad = []; for (const c of w) { if (!LETTER.test(c.ch)) break; bad.push(c.ch); }
+          const L = bad.length, i = 1 + Math.floor(R(45) * Math.max(1, L - 2)), how = R(46);
+          if (L < 4) return;
+          if (how < 0.4) bad = bad.slice(0, 2 + Math.floor(R(47) * (Math.min(L, 6) - 2)));
+          else if (how < 0.7 && bad[i] !== bad[i + 1]) [bad[i], bad[i + 1]] = [bad[i + 1], bad[i]];
+          else bad.splice(i, 1);
+          out.splice(out.length - 1, 0, bad.map(ch => ({ ch, strike: true, under: false })));
+        } else { w = w.slice(); w.squeezed = true; out[out.length - 1] = w; }
+      });
+      p.words = out;
+    });
+    return paras;
+  }
+
   /* ---------- Glyph lookup ---------- */
   function face(font) {
     if (font._hm) return font._hm;
@@ -71,6 +107,8 @@
   function lookup(ch, ctx) {
     const own = ctx.own && ctx.own[ch];
     if (own) return { own, adv: own.adv };
+    const shots = ctx.photo && ctx.photo[ch]; // letters read from a photographed sheet
+    if (shots) { const k = ctx.turn[ch] = (ctx.turn[ch] || 0) + 1; return shots[k % shots.length]; }
     if (TURKISH[ch] && !has(ctx.font, ch)) {
       const cache = face(ctx.font).cache; if (!cache.has(ch)) cache.set(ch, compose(ctx.font, ch));
       if (cache.get(ch)) return cache.get(ch);
@@ -87,7 +125,7 @@
 
   /* ---------- Layout: text -> pages of placed glyphs ---------- */
   function layout(S, ctx) {
-    ctx.missing = new Set(); ctx.borrowed = new Set();
+    ctx.missing = new Set(); ctx.borrowed = new Set(); ctx.turn = {};
     const pages = [], W = S.pageW, H = S.pageH, mL = S.paper === 'school' ? Math.max(S.margin, 25) : S.margin, mR = S.margin;
     const width = W - mL - mR, xh = S.size, gap = S.lineGap;
     const perPage = Math.max(1, Math.floor((H - S.margin * 1.7) / gap));
@@ -106,7 +144,7 @@
       for (const c of word) {
         const g = lookup(c.ch, ctx); if (!g) continue;
         x += kern(prev, g) * xh; const a = g.adv * xh * S.width;
-        out.push({ c, g, x, adv: a }); x += a + S.tracking * xh * joined; prev = g;
+        out.push({ c, g, x, adv: a, wrong: c.wrong && lookup(c.wrong, ctx) }); x += a + S.tracking * xh * joined; prev = g;
       }
       return { gs: out, w: x };
     };
@@ -120,10 +158,10 @@
       x += (hash(seed, L, 1) - 0.4) * S.drift * 6 * tired * (right ? -0.5 : 1);
       const ln = { y, L, slope: (hash(seed, L, 2) - 0.55) * 0.012 * S.wander * tired, x0: x, tired, x1: x };
       page.lines.push(ln);
+      const later = [];
       row.forEach((w, wi) => {
         if (wi) x += spaceW * (1 + (hash(seed, gi, 3) - 0.5) * S.spacing * 0.9 * tired);
-        let run = null;
-        w.gs.forEach((o, k) => {
+        w.gs.forEach(o => {
           const id = gi++, v = S.variation * tired, r = q => hash(seed, id, q) * 2 - 1;
           const it = {
             g: o.g, x: x + o.x + r(4) * S.spacing * xh * 0.09 * joined, y, adv: o.adv, ln, id,
@@ -132,6 +170,10 @@
             slant: Math.tan((S.slant + r(9) * v * 2.2 * joined) * Math.PI / 180), v,
             ink: S.dip ? 1 - S.dip * 0.6 * ((id % 46) / 46) ** 1.6 : 1
           };
+          if (o.wrong) { // the wrong letter first, then the right one pressed on top
+            page.items.push(Object.assign({}, it, { g: o.wrong, x: it.x + (it.adv - o.wrong.adv * xh * S.width) / 2, adv: o.wrong.adv * xh * S.width, dy: it.dy + xh * 0.05, ink: it.ink * 0.9 }));
+            it.bold = 1; it.ink *= 1.2;
+          }
           page.items.push(it);
           for (const kind of ['strike', 'under']) {
             if (!o.c[kind]) continue;
@@ -141,21 +183,31 @@
           }
         });
         x += w.w;
+        if (w.squeeze) later.push([w.squeeze, x + spaceW / 2]);
         // A dragged pen between words: rare faint flick
         if (S.drag && wi < row.length - 1 && hash(seed, gi, 11) < S.drag * 0.22)
           page.marks.push({ kind: 'drag', ln, x0: x - xh * 0.1, x1: x + spaceW * 0.95, y, id: gi });
         if (S.blots && hash(seed, gi, 12) < S.blots * 0.035)
           page.marks.push({ kind: 'blot', ln, x0: x, y: y + (hash(seed, gi, 13) - 0.6) * xh * 2, r: xh * mix(0.08, 0.3, hash(seed, gi, 14) ** 2), id: gi });
       });
+      for (const [w, at] of later) { // a forgotten word, squeezed in above the line
+        const sc = 0.76, ww = w.w * sc, up = Math.min(xh * 1.72, gap * 0.56), x0 = clamp(at - ww * 0.45, mL * 0.5, W - mR * 0.4 - ww);
+        page.marks.push({ kind: 'caret', ln, x0: at - xh * 0.45, x1: at + xh * 0.45, y, id: gi });
+        for (const o of w.gs) {
+          const id = gi++, q = k => hash(seed, id, k) * 2 - 1, v = S.variation;
+          page.items.push({ g: o.g, x: x0 + o.x * sc, y: y - up, adv: o.adv * sc, ln, id, sc, rot: q(5) * v * 0.05 * joined, dy: q(6) * v * xh * 0.05 * joined, sx: 1, sy: 1, slant: Math.tan(S.slant * Math.PI / 180), v, ink: 1 });
+        }
+      }
       ln.x1 = x; n++;
     };
-    for (const p of parse(S.text)) {
+    for (const p of slips(S, parse(S.text))) {
       if (p.pageBreak) { newPage(); continue; }
       if (!p.words.length) { if (n < perPage) n++; continue; }
       let row = [], used = 0;
       if (!p.right && (S.indent || p.lead)) { const w = S.indent ? xh * 5 : p.lead * spaceW; row.push({ gs: [], w }); used = w; }
       for (const word of p.words) {
         let b = build(word);
+        if (word.squeezed && row.length && row[row.length - 1].gs.length && !row[row.length - 1].squeeze && b.w < width / 3) { row[row.length - 1].squeeze = b; continue; }
         const rest = [];
         if (b.w > width) { // break words wider than the page
           let part = [], acc = 0;
@@ -183,7 +235,7 @@
   }
 
   function envelope(S, ctx) {
-    const base = Object.assign({}, S, { pageW: 220, pageH: 110, paper: 'plain', signature: null, indent: false, blots: 0, tired: 0, crease: 0 });
+    const base = Object.assign({}, S, { pageW: 220, pageH: 110, paper: 'plain', signature: null, indent: false, blots: 0, tired: 0, crease: 0, slips: 0 });
     const block = (text, size, gap, x, y, w) => {
       const p = layout(Object.assign({}, base, { text, size, lineGap: gap, pageH: 9999, margin: 0, pageW: w }), ctx)[0];
       p.lines.forEach(l => { l.y += y; l.x0 += x; }); p.items.forEach(i => { i.x += x; i.y += y; });
@@ -212,7 +264,7 @@
     const warp = warper(S, page), press = X => 1 + sn(X / 5.5, page.seed % 91) * S.pressure * 0.75;
     for (const it of page.items) {
       const { g, ln } = it, cs = Math.cos(it.rot), sn_ = Math.sin(it.rot), half = it.adv / 2;
-      const k = g.own ? S.size : S.size / g.xh, kx = k * it.sx * S.width, ky = k * it.sy;
+      const k = (g.own ? S.size : S.size / g.xh) * (it.sc || 1), kx = k * it.sx * S.width, ky = k * it.sy;
       const pt = (u, v) => {
         let px = u * kx + v * ky * it.slant - half, py = -v * ky;
         return warp(it.x + half + px * cs - py * sn_, it.y + it.dy + px * sn_ + py * cs, ln, it.v);
@@ -230,12 +282,17 @@
         if (c.type === 'Q') o.push(...pt(c.x1, c.y1));
         o.push(...pt(c.x, c.y)); out.push(o);
       }
-      sink.path(out, dens, Math.max(0, (S.penWidth - 0.3) * 0.5 + 0.06 + (pr - 1) * S.penWidth * 0.32), it);
+      sink.path(out, dens, Math.max(0, (S.penWidth - 0.3) * 0.5 + 0.06 + (pr - 1) * S.penWidth * 0.32) + (it.bold ? S.penWidth * 0.24 : 0), it);
     }
     for (const m of page.marks) {
       const pts = [], N = 14, w = S.penWidth;
       if (m.kind === 'blot') {
         const [x, y] = warp(m.x0, m.y, m.ln, 1); sink.line([[x, y, m.r * 2], [x + m.r * 0.3, y + m.r * 0.2, m.r * 1.7]], 1.2); continue;
+      }
+      if (m.kind === 'caret') {
+        const h = S.size, mid = (m.x0 + m.x1) / 2, V = [[m.x0, m.y + h * 0.55], [mid, m.y - h * 0.25], [m.x1, m.y + h * 0.5]];
+        const line = []; for (let i = 0; i < 2; i++) for (let j = 0; j <= 5; j++) { const t = j / 5, q = warp(mix(V[i][0], V[i + 1][0], t), mix(V[i][1], V[i + 1][1], t), m.ln, 1); line.push([q[0], q[1], w * 0.95]); }
+        sink.line(line, 1); continue;
       }
       const passes = m.kind === 'strike' ? 2 : 1;
       for (let p = 0; p < passes; p++) {
@@ -385,5 +442,5 @@
     put(`xref\n0 ${total}\n0000000000 65535 f \n` + Array.from({ length: total - 1 }, (_, i) => String(off[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<</Size ${total}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
     return new Blob(parts, { type: 'application/pdf' });
   }
-  window.HM = { layout, envelope, render, inkLayer, svg, pdf, has, draw, canvasSink };
+  window.HM = { hash, layout, envelope, render, inkLayer, svg, pdf, has, draw, canvasSink };
 })();

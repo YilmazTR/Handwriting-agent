@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handwritten Mail</title>
+<meta name="description" content="Type a letter and get handwritten pages you can print, send or save.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 5h20v14H2z' fill='%23b3261e'/%3E%3Cpath d='M2 5l10 8 10-8' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#text">Skip to your letter</a>
+<header class="top">
+  <h1>Handwritten Mail</h1>
+  <div class="top-actions">
+    <button id="open" class="quiet">Open</button><button id="save" class="quiet">Save</button>
+    <div class="menu"><button id="export" class="primary" aria-haspopup="true" aria-expanded="false" aria-controls="exportMenu">Export</button>
+      <div id="exportMenu" class="pop" hidden>
+        <button data-x="pdf"><b>PDF, every page</b><span>True paper size, ready to print</span></button>
+        <button data-x="png"><b>PNG, this page</b><span>300 dpi image</span></button>
+        <button data-x="ink"><b>PNG, ink only</b><span>Transparent, for your own stationery</span></button>
+        <button data-x="svg"><b>SVG, this page</b><span>Vector outlines, without ink texture</span></button>
+      </div></div>
+  </div>
+</header>
+<main>
+  <section class="panel" aria-label="Letter settings">
+    <div class="tabs" role="tablist" aria-label="Settings">
+      <button role="tab" id="t-write" aria-controls="p-write" aria-selected="true">Write</button>
+      <button role="tab" id="t-hand" aria-controls="p-hand" aria-selected="false" tabindex="-1">Hand</button>
+      <button role="tab" id="t-pen" aria-controls="p-pen" aria-selected="false" tabindex="-1">Pen</button>
+      <button role="tab" id="t-paper" aria-controls="p-paper" aria-selected="false" tabindex="-1">Paper</button>
+      <button role="tab" id="t-env" aria-controls="p-env" aria-selected="false" tabindex="-1">Envelope</button>
+    </div>
+
+    <div role="tabpanel" id="p-write" aria-labelledby="t-write">
+      <div class="row"><label for="text">Your letter</label>
+        <span class="samples">Sample <button class="link" data-sample="en">English</button> <button class="link" data-sample="tr" lang="tr">Türkçe</button></span></div>
+      <div class="marks" role="toolbar" aria-label="Text marks">
+        <button data-mark="~~"><s>Cross out</s></button><button data-mark="__"><u>Underline</u></button><button data-mark=">>">Right align</button><button data-mark="---">New page</button>
+      </div>
+      <textarea id="text" spellcheck="true"></textarea>
+      <label class="check"><input type="checkbox" data-k="indent"> Indent each paragraph</label>
+      <h2>Signature</h2>
+      <div class="row wrap"><button id="signBtn">Draw your signature</button><button id="signClear" class="link" hidden>Remove</button>
+      <label class="check"><input type="checkbox" data-k="signRight"> Place on the right</label></div>
+    </div>
+
+    <div role="tabpanel" id="p-hand" aria-labelledby="t-hand" hidden>
+      <h2>Handwriting</h2>
+      <div id="fonts" class="fonts" role="radiogroup" aria-label="Handwriting"></div>
+      <div class="row wrap"><button id="ownBtn">Draw your own letters</button><button id="fontBtn">Add a font file</button></div>
+      <h2>Mood</h2>
+      <div class="seg" id="moods"><button data-mood="neat">Careful</button><button data-mood="everyday">Everyday</button><button data-mood="hurried">Hurried</button></div>
+      <div class="sliders" data-group="hand"></div>
+      <details><summary>Fine adjustments</summary><div class="sliders" data-group="hand2"></div></details>
+    </div>
+
+    <div role="tabpanel" id="p-pen" aria-labelledby="t-pen" hidden>
+      <h2>Pen</h2>
+      <div class="seg" id="pens"><button data-pen="fountain">Fountain</button><button data-pen="ballpoint">Ballpoint</button><button data-pen="felt">Felt-tip</button><button data-pen="pencil">Pencil</button><button data-pen="old">Old letter</button></div>
+      <h2>Ink</h2><div class="swatches" data-color="ink"></div>
+      <div class="sliders" data-group="pen"></div>
+      <details><summary>Fine adjustments</summary><div class="sliders" data-group="pen2"></div></details>
+    </div>
+
+    <div role="tabpanel" id="p-paper" aria-labelledby="t-paper" hidden>
+      <div class="two"><div><label for="sizeSel">Size</label><select id="sizeSel"><option value="210x297">A4</option><option value="148x210">A5</option><option value="215.9x279.4">US Letter</option><option value="148x105">Postcard</option></select></div>
+      <div><label for="paperSel">Lines</label><select id="paperSel" data-k="paper"><option value="plain">Plain</option><option value="ruled">Ruled</option><option value="school">School ruled</option><option value="grid">Grid</option><option value="dots">Dots</option></select></div></div>
+      <h2>Colour</h2><div class="swatches" data-color="paperColor"></div>
+      <div class="sliders" data-group="paper"></div>
+    </div>
+
+    <div role="tabpanel" id="p-env" aria-labelledby="t-env" hidden>
+      <label class="check"><input type="checkbox" data-k="env"> Include a matching DL envelope</label>
+      <label for="to">To</label><textarea id="to" data-k="to" rows="4" placeholder="Name and address"></textarea>
+      <label for="from">From</label><textarea id="from" data-k="from" rows="3" placeholder="Your name and address"></textarea>
+      <p class="note">DL is 220 × 110 mm and fits A4 folded in three. The top right is left clear for a stamp.</p>
+    </div>
+  </section>
+
+  <section class="desk" aria-label="Letter preview">
+    <div class="desk-bar">
+      <div class="pager"><button id="prev" aria-label="Previous page">←</button><span id="pageNo" aria-live="polite"></span><button id="next" aria-label="Next page">→</button></div>
+      <div><button id="play">Watch it written</button><button id="again">Write it again</button></div>
+    </div>
+    <div class="stage" id="stage"><canvas id="page" role="img" aria-label="Handwritten page"></canvas></div>
+    <p id="status" role="status"></p>
+  </section>
+</main>
+
+<dialog id="signDlg" aria-labelledby="signH"><h2 id="signH">Draw your signature</h2>
+  <canvas class="pad" width="1200" height="400" style="aspect-ratio:3"></canvas>
+  <div class="row"><button data-clear class="link">Clear</button><span><button data-close>Cancel</button> <button data-ok class="primary">Use signature</button></span></div></dialog>
+<dialog id="ownDlg" aria-labelledby="ownH"><h2 id="ownH">Draw your own letters</h2>
+  <p class="note">Letters you skip use the selected handwriting. Save your letter to keep the ones you draw.</p>
+  <div class="own"><div><canvas class="pad" width="640" height="640" style="aspect-ratio:1"></canvas></div><div id="chars" class="chars" role="group" aria-label="Characters"></div></div>
+  <div class="row"><span><button data-clear class="link">Clear letter</button></span><span><button data-next>Next letter</button> <button data-ok class="primary">Done</button></span></div></dialog>
+<input type="file" id="fontFile" accept=".ttf,.otf,.woff" hidden aria-label="Font file"><input type="file" id="openFile" accept=".json" hidden aria-label="Saved letter">
+<script src="vendor/opentype.min.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</body></html>

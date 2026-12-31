@@ -3,6 +3,8 @@ An AI tool that helps you generate handwriting style that looks like original ha
 
 ## Handwritten Mail
 
+Use it online: https://yilmaztr.github.io/Handwriting-agent/
+
 Turns typed text into handwritten pages. Works in English and Turkish.
 
 Run it: `python app.py` (Python 3 only, nothing to install). To put it on a website, upload the whole folder; no server code is needed.
